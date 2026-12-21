@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">Roblox Game Launcher</string>
+    <string name="title">Anime Pixel Legends</string>
+    <string name="description">Open the experience in Roblox or your browser. Sign in and handle any CAPTCHA yourself.</string>
+    <string name="reminder_label">Account reminder (optional)</string>
+    <string name="reminder_hint">For example: account 1</string>
+    <string name="privacy_note">This reminder is only kept on this screen while the app is open. Do not enter a password or other sensitive information.</string>
+    <string name="launch_button">Open game</string>
+    <string name="confirmation_title">Continue to Roblox?</string>
+    <string name="launch_confirmation">Remember: %1$s. Sign in manually and solve any CAPTCHA in Roblox.</string>
+    <string name="no_reminder">your chosen account</string>
+    <string name="continue_button">Open</string>
+    <string name="no_browser">No app is available to open the Roblox game link.</string>
+</resources>
