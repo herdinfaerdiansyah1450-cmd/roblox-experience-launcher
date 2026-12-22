@@ -10,8 +10,6 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
       - name: Fix project structure + Build
         run: |
           # ambil package name dari MainActivity.java
