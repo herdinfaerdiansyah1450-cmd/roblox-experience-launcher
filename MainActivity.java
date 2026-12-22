@@ -1,109 +1,153 @@
 package com.example.robloxlauncher;
 
 import android.app.Activity;
-import android.app.AlertDialog;
-import android.content.ActivityNotFoundException;
-import android.content.Intent;
-import android.graphics.Typeface;
-import android.net.Uri;
+import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.text.InputType;
+import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.CookieManager;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
 public class MainActivity extends Activity {
-    private static final String GAME_URL =
-            "https://www.roblox.com/games/127888232241302/Anime-Pixel-Legends";
+    private static final String GAME_URL = "https://www.roblox.com/games/127888232241302/Anime-Pixel-Legends";
+    private static final String LOGIN_URL = "https://www.roblox.com/login";
+    private static final String PREFS = "roblox_login";
 
-    private EditText accountReminder;
+    private EditText usernameInput;
+    private EditText passwordInput;
+    private CheckBox rememberCheck;
+    private WebView webView;
+    private LinearLayout loginLayout;
+    private boolean autoLoginTried = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        int padding = dp(24);
-        content.setPadding(padding, padding, padding, padding);
-        content.setOnApplyWindowInsetsListener((view, insets) -> {
-            view.setPadding(
-                    padding,
-                    padding + insets.getSystemWindowInsetTop(),
-                    padding,
-                    padding + insets.getSystemWindowInsetBottom());
-            return insets;
-        });
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setLayoutParams(new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT));
+
+        // --- LAYAR LOGIN ---
+        loginLayout = new LinearLayout(this);
+        loginLayout.setOrientation(LinearLayout.VERTICAL);
+        loginLayout.setPadding(60, 120, 60, 60);
 
         TextView title = new TextView(this);
-        title.setText(R.string.title);
+        title.setText("Anime Pixel Legends\nAuto Login");
         title.setTextSize(24);
-        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        content.addView(title, matchWrap());
+        title.setPadding(0, 0, 0, 40);
+        loginLayout.addView(title);
 
-        TextView description = new TextView(this);
-        description.setText(R.string.description);
-        description.setTextSize(16);
-        description.setPadding(0, dp(12), 0, dp(20));
-        content.addView(description, matchWrap());
+        TextView userLabel = new TextView(this);
+        userLabel.setText("Username");
+        loginLayout.addView(userLabel);
 
-        TextView reminderLabel = new TextView(this);
-        reminderLabel.setText(R.string.reminder_label);
-        reminderLabel.setTextSize(16);
-        content.addView(reminderLabel, matchWrap());
+        usernameInput = new EditText(this);
+        usernameInput.setHint("Username Roblox");
+        loginLayout.addView(usernameInput);
 
-        accountReminder = new EditText(this);
-        accountReminder.setSingleLine(true);
-        accountReminder.setHint(R.string.reminder_hint);
-        accountReminder.setInputType(android.text.InputType.TYPE_CLASS_TEXT
-                | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        content.addView(accountReminder, matchWrap());
+        TextView passLabel = new TextView(this);
+        passLabel.setText("Password");
+        passLabel.setPadding(0, 30, 0, 0);
+        loginLayout.addView(passLabel);
 
-        TextView privacyNote = new TextView(this);
-        privacyNote.setText(R.string.privacy_note);
-        privacyNote.setTextSize(14);
-        privacyNote.setPadding(0, dp(4), 0, dp(20));
-        content.addView(privacyNote, matchWrap());
+        passwordInput = new EditText(this);
+        passwordInput.setHint("Password Roblox");
+        passwordInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        loginLayout.addView(passwordInput);
 
-        Button launchButton = new Button(this);
-        launchButton.setText(R.string.launch_button);
-        launchButton.setOnClickListener(view -> confirmAndLaunch());
-        content.addView(launchButton, matchWrap());
+        rememberCheck = new CheckBox(this);
+        rememberCheck.setText("Ingat saya - auto login");
+        rememberCheck.setChecked(true);
+        rememberCheck.setPadding(0, 20, 0, 20);
+        loginLayout.addView(rememberCheck);
 
-        setContentView(content);
-    }
+        Button loginBtn = new Button(this);
+        loginBtn.setText("LOGIN & MAIN GAME");
+        loginLayout.addView(loginBtn);
 
-    private void confirmAndLaunch() {
-        String reminder = accountReminder.getText().toString().trim();
-        String message = getString(R.string.launch_confirmation,
-                reminder.isEmpty() ? getString(R.string.no_reminder) : reminder);
+        TextView note = new TextView(this);
+        note.setText("Login pertama isi username + password.\nBuka kedua langsung auto login.");
+        note.setPadding(0, 30, 0, 0);
+        loginLayout.addView(note);
 
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.confirmation_title)
-                .setMessage(message)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.continue_button, (dialog, which) -> openGame())
-                .show();
-    }
+        // --- WEBVIEW ---
+        webView = new WebView(this);
+        webView.setLayoutParams(new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT));
+        webView.setVisibility(View.GONE);
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        CookieManager.getInstance().setAcceptCookie(true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
 
-    private void openGame() {
-        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(GAME_URL));
-        try {
-            startActivity(intent);
-        } catch (ActivityNotFoundException exception) {
-            Toast.makeText(this, R.string.no_browser, Toast.LENGTH_LONG).show();
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                // Kalo masih di halaman login, auto isi username + password
+                if (url.contains("roblox.com/login") && !autoLoginTried) {
+                    autoLoginTried = true;
+                    SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+                    String u = prefs.getString("username", "");
+                    String p = prefs.getString("password", "");
+                    if (!u.isEmpty() && !p.isEmpty()) {
+                        String js = "javascript:(function(){"
+                            + "var u=document.querySelector('input[name=\"username\"]')||document.getElementById('login-username');"
+                            + "var pw=document.querySelector('input[name=\"password\"]')||document.getElementById('login-password');"
+                            + "if(u&&pw){u.focus();document.execCommand('selectAll',false,null);document.execCommand('insertText',false,'" + u + "');"
+                            + "pw.focus();document.execCommand('selectAll',false,null);document.execCommand('insertText',false,'" + p + "');"
+                            + "u.dispatchEvent(new Event('input',{bubbles:true}));pw.dispatchEvent(new Event('input',{bubbles:true}));"
+                            + "u.dispatchEvent(new Event('change',{bubbles:true}));pw.dispatchEvent(new Event('change',{bubbles:true}));"
+                            + "var b=document.querySelector('button[type=\"submit\"]');if(b){b.click();}}"
+                            + "})()";
+                        view.evaluateJavascript(js, null);
+                    }
+                }
+                // Kalo udah login dan masih di halaman login, lempar ke game
+                if (url.equals("https://www.roblox.com/") || url.equals("https://www.roblox.com/home")) {
+                    view.loadUrl(GAME_URL);
+                }
+            }
+        });
+
+        root.addView(loginLayout);
+        root.addView(webView);
+        setContentView(root);
+
+        // Cek ada login tersimpan gak?
+        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        String savedUser = prefs.getString("username", "");
+        String savedPass = prefs.getString("password", "");
+        if (!savedUser.isEmpty() && !savedPass.isEmpty()) {
+            usernameInput.setText(savedUser);
+            passwordInput.setText(savedPass);
+            // AUTO LOGIN langsung, tanpa pencet tombol
+            startLogin(savedUser, savedPass);
         }
-    }
 
-    private LinearLayout.LayoutParams matchWrap() {
-        return new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-    }
-
-    private int dp(int value) {
-        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
-    }
-}
+        loginBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                String u = usernameInput.getText().toString().trim();
+                String p = passwordInput.getText().toString().trim();
+                if (u.isEmpty() || p.isEmpty()) {
+                    Toast.makeText(MainActivity.this, "Isi username + password dulu", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (rememberCheck.isChecked()) {
+                    getSharedPreferences(PREFS, MODE_PRIVATE).
